@@ -1,0 +1,43 @@
+name: Publish nonfiction digest 2026-12-12
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-nonfiction-2026-12-12.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and verify
+        run: |
+          set -euo pipefail
+          mkdir -p nonfiction/2026-12-12
+          cat _upload/pdf.part* | base64 -d > nonfiction/2026-12-12/NonFiction_World_2026-12-12_RU.pdf
+          cat _upload/epub.part* | base64 -d > nonfiction/2026-12-12/NonFiction_World_2026-12-12_RU.epub
+          echo "759d1d2b1cd608ab9518f26497717dd479db8cb47e999c7fdfb9a8ca5c452983  nonfiction/2026-12-12/NonFiction_World_2026-12-12_RU.pdf" | sha256sum -c
+          echo "1e9afd43c07d225604e8c7e458c2df0f38675cdc281bca40f4b85c1461f54a81  nonfiction/2026-12-12/NonFiction_World_2026-12-12_RU.epub" | sha256sum -c
+          ls -la nonfiction/2026-12-12
+      - name: Commit binaries and drop temp parts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r -q _upload
+          git add nonfiction/2026-12-12
+          git commit -m "Add Non-Fiction digest 5-12 December 2026 (PDF and EPUB)"
+          git push
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create nonfiction-2026-12-12 \
+            nonfiction/2026-12-12/NonFiction_World_2026-12-12_RU.pdf \
+            nonfiction/2026-12-12/NonFiction_World_2026-12-12_RU.epub \
+            --target main \
+            --title "Нон-фикшн мира · 5–12 декабря 2026" \
+            --notes "Еженедельный дайджест мирового нон-фикшна за 5–12 декабря 2026. PDF и EPUB — во вложениях ниже."
