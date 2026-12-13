@@ -1,0 +1,39 @@
+name: Publish fiction digest 2026-12-13
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and verify
+        run: |
+          set -euo pipefail
+          mkdir -p fiction/2026-12-13
+          cat _upload_fiction/pdf.part* | base64 -d > fiction/2026-12-13/Fiction_World_2026-12-13_RU.pdf
+          cat _upload_fiction/epub.part* | base64 -d > fiction/2026-12-13/Fiction_World_2026-12-13_RU.epub
+          echo "bee2a0d8f77165fb92da625e7e0795691d9fccaa05a314080b5b8ca5eba4b86b  fiction/2026-12-13/Fiction_World_2026-12-13_RU.pdf" | sha256sum -c
+          echo "436e3d7430e512eace23fb998219b1b98473b1d7a281fe332f088dc113cd84a9  fiction/2026-12-13/Fiction_World_2026-12-13_RU.epub" | sha256sum -c
+          ls -la fiction/2026-12-13
+      - name: Commit binaries and drop temp parts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r -q _upload_fiction
+          git add fiction/2026-12-13
+          git commit -m "Add World Fiction digest 6-13 December 2026 (PDF and EPUB)"
+          git push
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create fiction-2026-12-13 \
+            fiction/2026-12-13/Fiction_World_2026-12-13_RU.pdf \
+            fiction/2026-12-13/Fiction_World_2026-12-13_RU.epub \
+            --target main \
+            --title "Мировая проза · 6–13 декабря 2026" \
+            --notes "Еженедельный дайджест мировой художественной прозы за 6–13 декабря 2026. PDF и EPUB — во вложениях ниже."
